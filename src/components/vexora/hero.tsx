@@ -1,13 +1,19 @@
 "use client";
 
-import { m } from "framer-motion";
+import { m, useReducedMotion } from "framer-motion";
 import { ChevronDown, Download, Monitor, ShieldCheck, Zap } from "lucide-react";
 import { downloadVexora, DOWNLOAD_SIZE_MB } from "@/lib/download";
+import { INTRO_REVEAL_AT } from "./intro-splash";
 import { AppMockup } from "./app-mockup";
 
 const ease = [0.21, 0.65, 0.35, 1] as const;
 
 export function Hero() {
+  // El splash levanta el telón en INTRO_REVEAL_AT; el stagger del hero
+  // arranca en ese mismo instante para que la entrada se sienta continua.
+  const reduced = useReducedMotion();
+  const t0 = reduced ? 0.9 : INTRO_REVEAL_AT;
+
   return (
     <section id="home" className="noise relative overflow-hidden pb-20 pt-36 sm:pt-40">
       {/* Background: grid + radial glows */}
@@ -26,7 +32,7 @@ export function Hero() {
           <m.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.7, ease }}
+            transition={{ duration: 0.7, delay: t0, ease }}
             className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-4 py-1.5 text-xs font-medium text-neutral-300"
           >
             <Zap className="h-3.5 w-3.5 text-white" />
@@ -36,7 +42,7 @@ export function Hero() {
           <m.h1
             initial={{ opacity: 0, y: 28 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8, delay: 0.1, ease }}
+            transition={{ duration: 0.8, delay: t0 + 0.1, ease }}
             className="font-display mt-6 text-5xl font-bold leading-[1.05] tracking-tight text-white sm:text-6xl lg:text-7xl"
           >
             Kill the delay.
@@ -47,7 +53,7 @@ export function Hero() {
           <m.p
             initial={{ opacity: 0, y: 24 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8, delay: 0.2, ease }}
+            transition={{ duration: 0.8, delay: t0 + 0.2, ease }}
             className="mx-auto mt-6 max-w-xl text-base leading-relaxed text-neutral-400 sm:text-lg"
           >
             VEXORA removes keyboard and mouse waits, boosts your FPS and
@@ -60,7 +66,7 @@ export function Hero() {
           <m.div
             initial={{ opacity: 0, y: 24 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8, delay: 0.3, ease }}
+            transition={{ duration: 0.8, delay: t0 + 0.3, ease }}
             className="mt-9 flex flex-col items-center justify-center gap-3.5 sm:flex-row"
           >
             <a
@@ -86,14 +92,14 @@ export function Hero() {
           <m.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            transition={{ duration: 0.8, delay: 0.5 }}
+            transition={{ duration: 0.8, delay: t0 + 0.5 }}
             className="mt-7 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs text-neutral-500"
           >
             <span className="flex items-center gap-1.5">
               <Monitor className="h-3.5 w-3.5" /> Windows 10 / 11
             </span>
             <span className="flex items-center gap-1.5">
-              <ShieldCheck className="h-3.5 w-3.5" /> 100% free & safe
+              <ShieldCheck className="h-3.5 w-3.5" /> 100% free &amp; safe
             </span>
             <span className="flex items-center gap-1.5">
               <Zap className="h-3.5 w-3.5" /> Only {DOWNLOAD_SIZE_MB} MB
@@ -105,7 +111,7 @@ export function Hero() {
         <m.div
           initial={{ opacity: 0, y: 60, scale: 0.96 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
-          transition={{ duration: 1, delay: 0.45, ease }}
+          transition={{ duration: 1, delay: t0 + 0.45, ease }}
           className="relative mx-auto mt-16 max-w-5xl"
         >
           {/* Glow behind mockup */}

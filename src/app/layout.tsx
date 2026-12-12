@@ -3,6 +3,7 @@ import { Inter, Space_Grotesk } from "next/font/google";
 import "./globals.css";
 import { Toaster } from "@/components/ui/toaster";
 import { PerformanceProvider } from "@/components/vexora/performance-provider";
+import { IntroSplash } from "@/components/vexora/intro-splash";
 
 const inter = Inter({
   variable: "--font-inter",
@@ -98,7 +99,12 @@ export default function RootLayout({
       <body
         className={`${inter.variable} ${spaceGrotesk.variable} antialiased bg-background text-foreground font-sans`}
       >
-        <PerformanceProvider>{children}</PerformanceProvider>
+        <PerformanceProvider>
+          {children}
+          {/* Splash de entrada: vive dentro de PerformanceProvider para
+              heredar LazyMotion (m.*) y reducedMotion="user". */}
+          <IntroSplash />
+        </PerformanceProvider>
         <Toaster />
       </body>
     </html>
