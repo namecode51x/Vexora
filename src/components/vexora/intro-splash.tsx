@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import {
   AnimatePresence,
   m,
@@ -11,15 +11,23 @@ import {
 /**
  * IntroSplash — secuencia de apertura cinematográfica de VEXORA.
  *
+ * ARQUITECTURA ANTI-FLASH (importante):
+ * La atmósfera (rejilla, glow central, estrellas, halo del logo y barra de
+ * progreso) se anima con CSS PURO (keyframes + fill-mode both). Arranca en el
+ * primer paint, sin esperar a que hidrate framer-motion. Así la página nunca
+ * muestra un frame negro "muerto" con la rejilla y la línea de progreso
+ * solas: lo que se ve desde el byte 1 ya es la escena entrando en escena.
+ * La coreografía fina (cometa, wordmark 3D, barrido, tagline, contador y
+ * salida) sigue en framer-motion y se sincroniza al hidratar.
+ *
  * Fases (≈2.9 s con salida incluida):
- *  0.10 Atmósfera: glow central que florece, estrellas que titilan,
- *      grano de película animado y viñeta (profundidad de campo).
+ *  0.05 Atmósfera (CSS): rejilla + glow que florecen, estrellas que titilan,
+ *      grano de película y viñeta (profundidad de campo).
  *  0.30 Rayos de velocidad cruzan el escenario (lenguaje "speed").
  *  0.50 El cometa se enciende: la cabeza se dibuja, pulsa al completarse
  *      y los tres trazos de la cola salen disparados desde ella.
  *  1.20 Wordmark: cada letra entra con rotateX + blur (ola 3D) mientras
- *      el tracking se contrae (0.62em → 0.34em); flash de ignición y
- *      barrido de luz especular sobre la marca.
+ *      el tracking se contrae (0.62em → 0.34em); barrido de luz especular.
  *  1.55 Tagline con tracking-in y desenfoque a foco.
  *  0.55 Contador 000 → 100 % + línea de progreso sincronizados vía rAF.
  *  2.20 Salida "atravesando la pantalla": la escena escala, se desenfoca
@@ -28,7 +36,8 @@ import {
  *
  * - SSR desde el primer byte (sin FOUC); posiciones deterministas para
  *   evitar hydration mismatch.
- * - `prefers-reduced-motion`: versión estática con fade corto.
+ * - `prefers-reduced-motion`: versión estática con fade corto (JS) y la
+ *   capa CSS salta al estado final vía media query.
  * - Failsafe CSS: si JS nunca hidrata, se auto-oculta a los 6 s.
  */
 
@@ -166,41 +175,54 @@ export function IntroSplash() {
             transition: { duration: 0.75, ease: EASE_EXIT },
           }}
         >
-          {/* Failsafe + grano: si el JS no hidrata, el splash se oculta a los 6 s */}
+          {/*
+            CSS crítico del splash (sin JS):
+            · failsafe: se auto-oculta a los 6 s si JS nunca hidrata.
+            · atmósfera CSS-first: rejilla/glow/halo/estrellas/progreso
+              entran con keyframes desde el primer paint.
+            · media query reduced-motion: la capa CSS salta al estado final.
+          */}
           <style href="vexora-intro-failsafe" precedence="medium">{`
             @keyframes vexora-intro-failsafe{to{opacity:0;visibility:hidden}}
             .vexora-intro-failsafe{animation:vexora-intro-failsafe .6s ease 6s forwards}
             @keyframes vexora-grain{0%{transform:translate(0,0)}20%{transform:translate(-3%,2%)}40%{transform:translate(2%,-3%)}60%{transform:translate(-2%,-2%)}80%{transform:translate(3%,2%)}100%{transform:translate(-1%,3%)}}
             .vexora-grain{animation:vexora-grain .7s steps(2) infinite}
+            @keyframes vexora-fade-in{from{opacity:0}to{opacity:1}}
+            @keyframes vexora-grid-in{from{opacity:0}to{opacity:.4}}
+            @keyframes vexora-bloom{from{opacity:0;transform:translate(-50%,-50%) scale(.55)}to{opacity:1;transform:translate(-50%,-50%) scale(1)}}
+            @keyframes vexora-halo-bloom{from{opacity:0;transform:translate(-50%,-50%) scale(.5)}to{opacity:1;transform:translate(-50%,-50%) scale(1)}}
+            @keyframes vexora-twinkle{0%,100%{opacity:.05}50%{opacity:.45}}
+            .vexora-grid-in{animation:vexora-grid-in 1.1s ease-out .05s both}
+            .vexora-glow-in{animation:vexora-bloom 1.4s cubic-bezier(.16,1,.3,1) .1s both}
+            .vexora-halo-in{animation:vexora-halo-bloom .9s cubic-bezier(.16,1,.3,1) .45s both}
+            .vexora-twinkle{animation:vexora-twinkle var(--tw-dur,2.4s) ease-in-out var(--tw-delay,0s) infinite both}
+            .vexora-track-in{animation:vexora-fade-in .6s ease-out .55s both}
+            @media (prefers-reduced-motion: reduce){
+              .vexora-grid-in,.vexora-glow-in,.vexora-halo-in,.vexora-track-in{animation-duration:.01s;animation-delay:0s}
+              .vexora-twinkle{animation:none;opacity:.16}
+              .vexora-grain{animation:none}
+            }
           `}</style>
 
-          {/* ——— Atmósfera ——— */}
-          <div className="bg-grid absolute inset-0 opacity-40 [mask-image:radial-gradient(ellipse_55%_55%_at_50%_50%,black,transparent)]" />
-          <m.div
-            className="absolute left-1/2 top-1/2 h-[540px] w-[540px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/[0.07] blur-[130px]"
-            initial={{ opacity: 0, scale: 0.55 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ delay: 0.1, duration: 1.4, ease: EASE_OUT }}
-          />
+          {/* ——— Atmósfera: 100% CSS, arranca en el primer paint ——— */}
+          <div className="bg-grid vexora-grid-in absolute inset-0 opacity-40 [mask-image:radial-gradient(ellipse_55%_55%_at_50%_50%,black,transparent)]" />
+          <div className="vexora-glow-in absolute left-1/2 top-1/2 h-[540px] w-[540px] rounded-full bg-white/[0.07] blur-[130px]" />
 
-          {/* Estrellas que titilan (profundidad) */}
+          {/* Estrellas que titilan (CSS, profundidad) */}
           <div className="absolute inset-0">
             {STARS.map((s, i) => (
-              <m.span
+              <span
                 key={`star-${i}`}
-                className="absolute rounded-full bg-white"
-                style={{ left: s.left, top: s.top, width: s.size, height: s.size }}
-                initial={{ opacity: 0 }}
-                animate={reduced ? { opacity: 0.16 } : { opacity: [0.05, 0.45, 0.05] }}
-                transition={
-                  reduced
-                    ? { delay: 0.2, duration: 0.4 }
-                    : {
-                        delay: s.delay,
-                        duration: s.duration,
-                        repeat: Infinity,
-                        ease: "easeInOut",
-                      }
+                className="vexora-twinkle absolute rounded-full bg-white"
+                style={
+                  {
+                    left: s.left,
+                    top: s.top,
+                    width: s.size,
+                    height: s.size,
+                    "--tw-delay": `${s.delay}s`,
+                    "--tw-dur": `${s.duration}s`,
+                  } as CSSProperties
                 }
               />
             ))}
@@ -269,12 +291,8 @@ export function IntroSplash() {
           >
             {/* Cometa */}
             <div className="relative">
-              <m.div
-                className="absolute left-1/2 top-1/2 h-40 w-40 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/[0.09] blur-2xl"
-                initial={{ opacity: 0, scale: 0.5 }}
-                animate={{ opacity: 1, scale: 1 }}
-                transition={{ delay: 0.45, duration: 0.9, ease: EASE_OUT }}
-              />
+              {/* Halo de ignición (CSS-first: visible aunque JS tarde) */}
+              <div className="vexora-halo-in absolute left-1/2 top-1/2 h-40 w-40 rounded-full bg-white/[0.09] blur-2xl" />
               <svg
                 viewBox="0 0 100 100"
                 fill="none"
@@ -399,8 +417,9 @@ export function IntroSplash() {
             </m.p>
           </m.div>
 
-          {/* ——— Contador de carga ——— */}
-          <div className="absolute bottom-[13%] left-1/2 z-10 flex -translate-x-1/2 items-center gap-3.5">
+          {/* ——— Contador de carga (el wrapper aparece vía CSS a los 0.55 s,
+              así en el primer paint no se ve una línea suelta) ——— */}
+          <div className="vexora-track-in absolute bottom-[13%] left-1/2 z-10 flex -translate-x-1/2 items-center gap-3.5">
             <div className="h-px w-40 overflow-hidden bg-white/10 sm:w-48">
               <div
                 className="h-full w-full origin-left bg-gradient-to-r from-white/30 via-white/70 to-white"
