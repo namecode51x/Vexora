@@ -9,8 +9,10 @@ import { AppMockup } from "./app-mockup";
 const ease = [0.21, 0.65, 0.35, 1] as const;
 
 export function Hero() {
-  // El splash levanta el telón en INTRO_REVEAL_AT; el stagger del hero
-  // arranca en ese mismo instante para que la entrada se sienta continua.
+  // El splash disuelve su escena en INTRO_REVEAL_AT con blur de profundidad;
+  // el stagger del hero arranca en ese mismo instante y cada bloque pasa de
+  // blur a foco, para que la transición se sienta como un solo movimiento
+  // de cámara (pull focus).
   const reduced = useReducedMotion();
   const t0 = reduced ? 0.9 : INTRO_REVEAL_AT;
 
@@ -30,8 +32,8 @@ export function Hero() {
         {/* Main copy */}
         <div className="mx-auto max-w-3xl text-center">
           <m.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
+            initial={{ opacity: 0, y: 20, filter: "blur(8px)" }}
+            animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
             transition={{ duration: 0.7, delay: t0, ease }}
             className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-4 py-1.5 text-xs font-medium text-neutral-300"
           >
@@ -40,8 +42,8 @@ export function Hero() {
           </m.div>
 
           <m.h1
-            initial={{ opacity: 0, y: 28 }}
-            animate={{ opacity: 1, y: 0 }}
+            initial={{ opacity: 0, y: 28, filter: "blur(10px)" }}
+            animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
             transition={{ duration: 0.8, delay: t0 + 0.1, ease }}
             className="font-display mt-6 text-5xl font-bold leading-[1.05] tracking-tight text-white sm:text-6xl lg:text-7xl"
           >
@@ -51,8 +53,8 @@ export function Hero() {
           </m.h1>
 
           <m.p
-            initial={{ opacity: 0, y: 24 }}
-            animate={{ opacity: 1, y: 0 }}
+            initial={{ opacity: 0, y: 24, filter: "blur(8px)" }}
+            animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
             transition={{ duration: 0.8, delay: t0 + 0.2, ease }}
             className="mx-auto mt-6 max-w-xl text-base leading-relaxed text-neutral-400 sm:text-lg"
           >
@@ -64,8 +66,8 @@ export function Hero() {
           </m.p>
 
           <m.div
-            initial={{ opacity: 0, y: 24 }}
-            animate={{ opacity: 1, y: 0 }}
+            initial={{ opacity: 0, y: 24, filter: "blur(8px)" }}
+            animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
             transition={{ duration: 0.8, delay: t0 + 0.3, ease }}
             className="mt-9 flex flex-col items-center justify-center gap-3.5 sm:flex-row"
           >
@@ -90,8 +92,8 @@ export function Hero() {
           </m.div>
 
           <m.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
+            initial={{ opacity: 0, filter: "blur(6px)" }}
+            animate={{ opacity: 1, filter: "blur(0px)" }}
             transition={{ duration: 0.8, delay: t0 + 0.5 }}
             className="mt-7 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs text-neutral-500"
           >
@@ -109,8 +111,8 @@ export function Hero() {
 
         {/* App mockup */}
         <m.div
-          initial={{ opacity: 0, y: 60, scale: 0.96 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
+          initial={{ opacity: 0, y: 60, scale: 0.96, filter: "blur(16px)" }}
+          animate={{ opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }}
           transition={{ duration: 1, delay: t0 + 0.45, ease }}
           className="relative mx-auto mt-16 max-w-5xl"
         >
