@@ -19,7 +19,9 @@ import { useEffect, useState, type CSSProperties } from "react";
  *  framer-motion y, con la conexión lenta, la página mostraba un fondo
  *  negro "muerto" durante segundos. El telón también es CSS: se levanta
  *  solo a los 1.75 s en el reloj real, incluso si el JS nunca llega.
- *  JS solo bloquea el scroll y desmonta el splash cuando el telón terminó.
+ *  JS solo gestiona el scroll: se desbloquea en cuanto el telón empieza a
+ *  levantarse, el splash se desmonta al terminar y una red de seguridad a
+ *  los 4 s restaura el scroll pase lo que pase (fix "no me deja scrollear").
  */
 
 /** Momento (s) en que el telón empieza a levantarse. El stagger del hero
@@ -40,25 +42,61 @@ export function IntroSplash() {
   // La salida usa el reloj real (performance.now): si la hidratación llega
   // tarde, el telón ya se levantó vía CSS y esto solo limpia el DOM.
   useEffect(() => {
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    const body = document.body;
+    const prevOverflow = body.style.overflow;
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const revealAt = reduced ? REDUCED_REVEAL_AT : INTRO_REVEAL_AT;
-    const timer = window.setTimeout(
-      () => setGone(true),
-      Math.max(0.05, revealAt + CURTAIN_DURATION + 0.05 - performance.now() / 1000) * 1000,
+    const elapsed = performance.now() / 1000;
+
+    // Restaura el scroll UNA sola vez (idempotente): todos los caminos de
+    // salida — telón terminado, desmontaje o red de seguridad — acaban aquí.
+    let locked = true;
+    const unlock = () => {
+      if (!locked) return;
+      locked = false;
+      body.style.overflow = prevOverflow;
+    };
+
+    // 1) En cuanto el telón empieza a levantarse el scroll vuelve: el hero ya
+    //    es visible y el usuario puede avanzar mientras el fade termina.
+    const revealTimer = window.setTimeout(
+      unlock,
+      Math.max(0.05, revealAt - elapsed) * 1000,
     );
+
+    // 2) Cuando el telón terminó, el splash se desmonta del DOM y el cleanup
+    //    re-verifica el desbloqueo (doble red).
+    const endTimer = window.setTimeout(
+      () => {
+        unlock();
+        setGone(true);
+      },
+      Math.max(0.05, revealAt + CURTAIN_DURATION + 0.05 - elapsed) * 1000,
+    );
+
+    // 3) Red de seguridad dura: pase lo que pase (pestaña en segundo plano,
+    //    timers estrangulados, error en otra parte), a los 4 s el scroll
+    //    queda restaurado SIEMPRE.
+    const failsafe = window.setTimeout(unlock, 4000);
+
     return () => {
-      document.body.style.overflow = prevOverflow;
-      window.clearTimeout(timer);
+      window.clearTimeout(revealTimer);
+      window.clearTimeout(endTimer);
+      window.clearTimeout(failsafe);
+      unlock();
     };
   }, []);
+
+  // FIX SCROLL: sin este return, el splash nunca se desmontaba y el
+  // overflow:hidden del efecto quedaba en <body> para siempre — la página
+  // dejaba de scrollear. Al desmontar, el cleanup restaura el scroll.
+  if (gone) return null;
 
   return (
     <div
       role="presentation"
       aria-hidden="true"
-      className="vexora-curtain fixed inset-0 z-[9999] flex select-none items-center justify-center overflow-hidden bg-[#050505]"
+      className="vexora-curtain pointer-events-none fixed inset-0 z-[9999] flex select-none items-center justify-center overflow-hidden bg-[#050505]"
     >
       {/*
         CSS crítico de la intro (viaja en el HTML SSR, sin JS):
