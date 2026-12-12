@@ -1,23 +1,26 @@
 "use client";
 
-import { m, useReducedMotion } from "framer-motion";
 import { ChevronDown, Download, Monitor, ShieldCheck, Zap } from "lucide-react";
 import { downloadVexora, DOWNLOAD_SIZE_MB } from "@/lib/download";
-import { INTRO_REVEAL_AT } from "./intro-splash";
 import { AppMockup } from "./app-mockup";
 
-const ease = [0.21, 0.65, 0.35, 1] as const;
-
 export function Hero() {
-  // El splash disuelve su escena en INTRO_REVEAL_AT con blur de profundidad;
-  // el stagger del hero arranca en ese mismo instante y cada bloque pasa de
-  // blur a foco, para que la transición se sienta como un solo movimiento
-  // de cámara (pull focus).
-  const reduced = useReducedMotion();
-  const t0 = reduced ? 0.9 : INTRO_REVEAL_AT;
-
+  // El stagger de entrada es CSS puro sincronizado con el telón del splash:
+  // ambos corren en el reloj real desde el primer paint. El telón empieza a
+  // levantarse a los 1.75 s (INTRO_REVEAL_AT en intro-splash.tsx) y este
+  // stagger arranca en ese mismo instante — con o sin JavaScript. Si cambias
+  // INTRO_REVEAL_AT, ajusta los --ht de abajo.
   return (
     <section id="home" className="noise relative overflow-hidden pb-20 pt-36 sm:pt-40">
+      {/* Entrada del hero (CSS-first: se ve aunque el JS tarde en hidratar) */}
+      <style href="vexora-hero-reveal" precedence="medium">{`
+        @keyframes vexora-hero-rise{to{opacity:1;transform:translateY(0) scale(1)}}
+        .vexora-hr{opacity:0;transform:translateY(var(--hy,24px)) scale(var(--hs,1));animation:vexora-hero-rise var(--hd,.8s) cubic-bezier(.21,.65,.35,1) var(--ht,1.75s) both}
+        @media (prefers-reduced-motion: reduce){
+          .vexora-hr{animation-duration:.01s;animation-delay:0s}
+        }
+      `}</style>
+
       {/* Background: grid + radial glows */}
       <div className="bg-grid absolute inset-0 [mask-image:radial-gradient(ellipse_70%_60%_at_50%_0%,black,transparent)]" />
       <div className="absolute -top-40 left-1/2 h-[560px] w-[900px] -translate-x-1/2 rounded-full bg-white/[0.07] blur-[140px]" />
@@ -31,45 +34,37 @@ export function Hero() {
       <div className="relative mx-auto max-w-7xl px-5 sm:px-8">
         {/* Main copy */}
         <div className="mx-auto max-w-3xl text-center">
-          <m.div
-            initial={{ opacity: 0, y: 20, filter: "blur(8px)" }}
-            animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-            transition={{ duration: 0.7, delay: t0, ease }}
-            className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-4 py-1.5 text-xs font-medium text-neutral-300"
+          <div
+            className="vexora-hr inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-4 py-1.5 text-xs font-medium text-neutral-300"
+            style={{ "--hy": "20px", "--ht": "1.75s", "--hd": ".7s" } as React.CSSProperties}
           >
             <Zap className="h-3.5 w-3.5 text-white" />
             VEXORA v1.2.0 — Performance optimization for Windows
-          </m.div>
+          </div>
 
-          <m.h1
-            initial={{ opacity: 0, y: 28, filter: "blur(10px)" }}
-            animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-            transition={{ duration: 0.8, delay: t0 + 0.1, ease }}
-            className="font-display mt-6 text-5xl font-bold leading-[1.05] tracking-tight text-white sm:text-6xl lg:text-7xl"
+          <h1
+            className="vexora-hr font-display mt-6 text-5xl font-bold leading-[1.05] tracking-tight text-white sm:text-6xl lg:text-7xl"
+            style={{ "--hy": "28px", "--ht": "1.85s", "--hd": ".8s" } as React.CSSProperties}
           >
             Kill the delay.
             <br />
             <span className="text-glow text-white">Feel the difference.</span>
-          </m.h1>
+          </h1>
 
-          <m.p
-            initial={{ opacity: 0, y: 24, filter: "blur(8px)" }}
-            animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-            transition={{ duration: 0.8, delay: t0 + 0.2, ease }}
-            className="mx-auto mt-6 max-w-xl text-base leading-relaxed text-neutral-400 sm:text-lg"
+          <p
+            className="vexora-hr mx-auto mt-6 max-w-xl text-base leading-relaxed text-neutral-400 sm:text-lg"
+            style={{ "--hy": "24px", "--ht": "1.95s", "--hd": ".8s" } as React.CSSProperties}
           >
             VEXORA removes keyboard and mouse waits, boosts your FPS and
             stabilizes your Wi-Fi. Everything is reversible with a backup.{" "}
             <span className="font-semibold text-white">
               Every millisecond counts.
             </span>
-          </m.p>
+          </p>
 
-          <m.div
-            initial={{ opacity: 0, y: 24, filter: "blur(8px)" }}
-            animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-            transition={{ duration: 0.8, delay: t0 + 0.3, ease }}
-            className="mt-9 flex flex-col items-center justify-center gap-3.5 sm:flex-row"
+          <div
+            className="vexora-hr mt-9 flex flex-col items-center justify-center gap-3.5 sm:flex-row"
+            style={{ "--hy": "24px", "--ht": "2.05s", "--hd": ".8s" } as React.CSSProperties}
           >
             <a
               href="#download"
@@ -89,13 +84,11 @@ export function Hero() {
               Explore features
               <ChevronDown className="h-4 w-4" />
             </a>
-          </m.div>
+          </div>
 
-          <m.div
-            initial={{ opacity: 0, filter: "blur(6px)" }}
-            animate={{ opacity: 1, filter: "blur(0px)" }}
-            transition={{ duration: 0.8, delay: t0 + 0.5 }}
-            className="mt-7 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs text-neutral-500"
+          <div
+            className="vexora-hr mt-7 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs text-neutral-500"
+            style={{ "--hy": "0px", "--ht": "2.25s", "--hd": ".8s" } as React.CSSProperties}
           >
             <span className="flex items-center gap-1.5">
               <Monitor className="h-3.5 w-3.5" /> Windows 10 / 11
@@ -106,15 +99,13 @@ export function Hero() {
             <span className="flex items-center gap-1.5">
               <Zap className="h-3.5 w-3.5" /> Only {DOWNLOAD_SIZE_MB} MB
             </span>
-          </m.div>
+          </div>
         </div>
 
         {/* App mockup */}
-        <m.div
-          initial={{ opacity: 0, y: 60, scale: 0.96, filter: "blur(16px)" }}
-          animate={{ opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }}
-          transition={{ duration: 1, delay: t0 + 0.45, ease }}
-          className="relative mx-auto mt-16 max-w-5xl"
+        <div
+          className="vexora-hr relative mx-auto mt-16 max-w-5xl"
+          style={{ "--hy": "60px", "--hs": ".96", "--ht": "2.2s", "--hd": "1s" } as React.CSSProperties}
         >
           {/* Glow behind mockup */}
           <div className="absolute -inset-8 rounded-[40px] bg-white/[0.05] blur-3xl" aria-hidden="true" />
@@ -133,7 +124,7 @@ export function Hero() {
           </div>
 
           <AppMockup />
-        </m.div>
+        </div>
       </div>
     </section>
   );
